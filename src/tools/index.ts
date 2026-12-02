@@ -15,25 +15,29 @@ import { registerPreset } from './preset/index.js'
 import { registerJob } from './job/index.js'
 import { registerViewport } from './viewport/index.js'
 import type { HostContext } from '../host/context.js'
+import { guardToolRegistration } from './name-guard.js'
 
 export function registerTools(ctx: HostContext, port: number): void {
+  // 工具名唯一性 fail-fast：本周期内重名立即抛错（护住「后者覆盖前者 / 静默少一个」）。
+  // 仅作用于这次 15 工具聚合，不影响 TUI / 生命周期 / 降级占位等其它注册点。
+  const g = guardToolRegistration(ctx)
   // ---------- A. AI 实时交互原语 ----------
-  registerSee(ctx, port)
-  registerDo(ctx, port)
-  registerWatch(ctx, port)
-  registerCmd(ctx, port)
-  registerCommands(ctx, port)
-  registerLoop(ctx, port)
+  registerSee(g, port)
+  registerDo(g, port)
+  registerWatch(g, port)
+  registerCmd(g, port)
+  registerCommands(g, port)
+  registerLoop(g, port)
   // ---------- 性能 / 重活 ----------
-  registerPerf(ctx, port)
-  registerOpt(ctx, port)
-  registerHeadless(ctx, port)
+  registerPerf(g, port)
+  registerOpt(g, port)
+  registerHeadless(g, port)
   // ---------- 契约层 / 热会话 ----------
-  registerPlan(ctx, port)
-  registerWorker(ctx, port)
-  registerTxn(ctx, port)
-  registerPreset(ctx, port)
-  registerJob(ctx, port)
+  registerPlan(g, port)
+  registerWorker(g, port)
+  registerTxn(g, port)
+  registerPreset(g, port)
+  registerJob(g, port)
   // ---------- 运维 ----------
-  registerViewport(ctx, port)
+  registerViewport(g, port)
 }

@@ -153,6 +153,7 @@ const TARGET_FILES = [
   'src/host/skill.ts',
   'src/plan/tool.ts',
   'src/tools/index.ts',
+  'src/tools/name-guard.ts',
   'src/tui/index.ts',
   'src/tui/register/index.ts',
   'src/tui/register/lifecycle.ts',

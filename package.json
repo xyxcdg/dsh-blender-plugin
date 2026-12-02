@@ -109,7 +109,7 @@
   },
   "scripts": {
     "setup:dev": "node scripts/setup-dev.mjs",
-    "build": "node scripts/gen-routes.mjs && node scripts/build.mjs all",
+    "build": "node scripts/gen-version.mjs && node scripts/gen-routes.mjs && node scripts/build.mjs all",
     "build:addon": "node scripts/build-addon.mjs",
     "check:addon": "node scripts/build-addon.mjs --check",
     "typecheck": "node scripts/typecheck.mjs -p tsconfig.runtime.json && node scripts/build.mjs runtime && node scripts/typecheck.mjs && node scripts/typecheck.mjs -p tsconfig.test.json",
