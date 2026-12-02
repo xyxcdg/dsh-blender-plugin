@@ -400,6 +400,33 @@ describe('jobs', () => {
     expect((api.jobStatus(snap.id) as any).status).toBe('killed')
   })
 
+  it('kill appends a terminal killed row to the ledger even if the child never emits close', () => {
+    const { api, ledger } = makeJobs()
+    const outdir = mkTmp('kill-persist')
+    const snap: any = api.jobStart({ outdir })
+    const id = String(snap.id)
+    // spawn appended the 'running' row; drop it so we only inspect rows written by kill
+    ledger.appended.length = 0
+
+    const killed: any = api.jobKill(id)
+    expect(killed.status).toBe('killed')
+    // Deliberately do NOT emit 'close' — simulates a hung child that ignores SIGKILL or a
+    // backend restart between kill and the close handler. The disk ledger must still be
+    // terminal, otherwise op=list/op=status on a fresh backend shows a ghost 'running'.
+    const term = ledger.appended.find(
+      (r: any) =>
+        r.id === id &&
+        (r.status === 'killed' || r.status === 'done' || r.status === 'failed'),
+    )
+    expect(term).toBeTruthy()
+    expect(term.status).toBe('killed')
+
+    // Idempotent: a late 'close' must not crash and must not resurrect the record
+    const child = lastSpawn()
+    child.emit('close', 0, null)
+    expect((api.jobStatus(id) as any).status).toBe('killed')
+  })
+
   it('kill of an unknown id is a safe no-op', () => {
     const { api } = makeJobs()
     const r: any = api.jobKill('missing-job')

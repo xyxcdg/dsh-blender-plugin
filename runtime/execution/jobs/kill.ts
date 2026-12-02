@@ -9,11 +9,23 @@ export function jobKill(ctx: JobsCtx, id: unknown): Record<string, unknown> {
   if (j) {
     if (j.status === 'running') {
       j.status = 'killed'
+      j.finishedAt = Date.now()
       try {
         if (j.child) j.child.kill('SIGKILL')
       } catch (e) {
         /* 可能已退出 */
       }
+      // 子进程若已 detached / 被外部回收，可能永远不触发 close → persistJobResult
+      // 不会执行，必须在 kill 这里补一条终结台账，否则台账永远停在 running。
+      ctx.ledger.ledgerAppend({
+        id: key,
+        kind: 'job',
+        status: 'killed',
+        killedBy: 'op=kill',
+        exitCode: null,
+        finishedAt: j.finishedAt,
+        ms: Date.now() - j.startedAt,
+      })
     }
     return jobSnapshot(j)
   }
