@@ -79,6 +79,9 @@ export function prepareJobArgs(E: JobsDeps, opts: Record<string, unknown> = {}):
   const args: string[] = ['-b']
   if (fileOpt && !fileLooksPython) args.push(wslToWin(String(fileOpt)))
   if (opts.factoryStartup !== false) args.push('--factory-startup')
+  // 修复「假成功」：job 路径的 --python（在 preload 阶段追加）同样不传播脚本异常退出码，
+  // 显式要求异常时 exit 1，使 jobs/start 的 `code === 0 ? 'done' : 'failed'` 判定成立。
+  args.push('--python-exit-code', '1')
   const envPairs: Record<string, string | null> = {
     DSH_RUN_ID: runId,
     DSH_OUTDIR: outdirWin,

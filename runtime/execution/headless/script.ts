@@ -98,7 +98,11 @@ export function buildHeadlessScript(p: PreparedHeadless): BuiltHeadlessScript {
   let sp: ReturnType<typeof writeHeadlessScript> | null = null
   if (body) {
     sp = writeHeadlessScript(body)
-    args.push('--python', sp.win)
+    // 修复「假成功」：Blender 的 --python 默认不把脚本异常反映到退出码（异常仍 exit 0），
+    // 必须显式 --python-exit-code 1，否则 runOk 会被 exitCode===0 误判为成功。
+    // 注意：hardExit 的 os._exit(0) 只在正常执行到脚本末尾时触发；脚本抛异常会在其之前中断，
+    // 走不到 _exit(0)，因此本标志能正确把该情形翻成 exit 1。
+    args.push('--python-exit-code', '1', '--python', sp.win)
   }
   args.push('--')
   if (opts.outdir) args.push(p.outdirWin)

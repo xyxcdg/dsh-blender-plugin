@@ -1,5 +1,12 @@
 # CHANGELOG — dsh-blender-plugin
 
+## 未发布 / Unreleased
+
+- 修复「假成功」：`blender_rt_headless`、`blender_rt_job`、`blender_rt_worker` 三条无头/后台 spawn 路径此前未向 Blender 传 `--python-exit-code`，导致脚本抛 Python 异常时 Blender 进程退出码仍为 0，作业被判 `done` / `ok:true`（零产物却报成功）。现统一加 `--python-exit-code 1`，Python 异常即非零退出，成功判定与失败回执一致。纯 Python 侧的 `geometry/generator.py` 早已用「回执 + stderr Traceback」判定，本次把 JS 三条路径拉到与它同级。
+- 新增回归测试 `tests/unit/js/python-exit-code.test.ts`：分别断言 headless 脚本、job 参数、worker 参数三条构造路径都把 `--python-exit-code` 放在 `--python` 之前且紧随 `1`。
+- 文档：README（中英）更正 Blender 版本验证状态——Blender 5.3 已端到端验证可用（此前写「5.x 尚未验证」）。
+- 无 API / 协议 / 工具计数变化（15 tools / 34 family / 228 op / addon 1.11 / protocol 11）。
+
 ## v3.0.6（2026-11-05）—— 首调失败修复与重构终态收口（治理 + 开发环境）
 
 - Windows 自动探测补 Steam 库：扫描 `%ProgramFiles%\Steam`、`%ProgramFiles(x86)%\Steam`、`%ProgramW6432%\Steam` 与 `{C,D,E,F}\{Program Files\Steam, Program Files (x86)\Steam, Steam, SteamLibrary}`，并解析 `steamapps/libraryfolders.vdf` 中的其它库；命中来源记 `auto:steam`。这是「Blender 装在 Steam 库里、首调直接失败」的根因。

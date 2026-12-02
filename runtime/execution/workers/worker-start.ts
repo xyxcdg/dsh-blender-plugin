@@ -66,6 +66,9 @@ function buildWorkerArgs(
   const args: string[] = [
     '-b',
     '--factory-startup',
+    // 修复「假成功」：worker 引导脚本若有异常，也要求以非零码退出，避免上层误判启动成功。
+    '--python-exit-code',
+    '1',
     '--python',
     wslToWin(WORKER_PATH),
     '--',
