@@ -45,11 +45,18 @@ export interface HeadlessEngine {
   gpuPre: string
 }
 
+const ENGINE_WHITELIST = ['eevee', 'cycles', 'cycle', 'keep', 'off', 'none'] as const
+
 export function buildEnginePrelude(opts: HeadlessOpts): HeadlessEngine {
   // ---- 引擎前导（v0.8.0）：默认 eevee + 光追；可选 cycles / keep（向后兼容 gpu:"false"=keep）
-  const engineMode = String(
-    opts.engine === undefined || opts.engine === null ? 'eevee' : opts.engine,
-  ).toLowerCase()
+  // v3.0.6 加固：对 engine 做白名单校验，未知引擎不再静默回落 EEVEE（那是「画质莫名不对」的根因）。
+  // 空串/未填 = 默认 eevee（不报错）；带首尾空格先 trim 再判。
+  const rawEngine =
+    opts.engine === undefined || opts.engine === null ? 'eevee' : String(opts.engine).trim()
+  const engineMode = (rawEngine === '' ? 'eevee' : rawEngine).toLowerCase()
+  if (!(ENGINE_WHITELIST as readonly string[]).includes(engineMode)) {
+    throw new Error('非法 engine：' + rawEngine + '（可选 eevee / cycles / keep / off / none）')
+  }
   const legacyGpu = String(
     opts.gpu === undefined || opts.gpu === null ? '' : opts.gpu,
   ).toLowerCase()

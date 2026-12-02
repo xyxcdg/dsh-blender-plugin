@@ -60,6 +60,32 @@ function validateFileArgs(args: Record<string, unknown>): unknown {
       'file= 传了空字符串 —— 本次不会打开任何 .blend（脚本会拿到出厂空场景）',
       '给真实 .blend 路径，或不要传 file=',
     )
+  // v3.0.6 加固：engine 白名单（与 runtime buildEnginePrelude 同一套，避免未知引擎静默回落 EEVEE）
+  const rawEngine = args ? args.engine : undefined
+  if (rawEngine !== undefined && rawEngine !== null && String(rawEngine).trim() !== '') {
+    const engines = ['eevee', 'cycles', 'cycle', 'keep', 'off', 'none']
+    const e = String(rawEngine).trim().toLowerCase()
+    if (!engines.includes(e))
+      return toolError(
+        'invalid_params',
+        'blender_rt_headless engine=' +
+          String(rawEngine) +
+          ' 非法；可选 eevee / cycles / keep / off / none',
+        '把 engine 改成 eevee、cycles 或 keep（留空=默认 eevee）',
+      )
+  }
+  // v3.0.6 加固：outdir 必须是绝对路径（相对路径在无头子进程里基准目录不确定）
+  const rawOutdir = args ? args.outdir : undefined
+  if (typeof rawOutdir === 'string' && rawOutdir.trim()) {
+    const p = rawOutdir.trim()
+    const isAbs = p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p)
+    if (!isAbs)
+      return toolError(
+        'render_output_invalid',
+        'blender_rt_headless outdir= 必须是绝对路径，收到相对路径：' + p,
+        '用绝对路径（如 /mnt/c/out 或 C:/out）或省略 outdir',
+      )
+  }
   return null
 }
 

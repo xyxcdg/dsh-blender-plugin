@@ -49,3 +49,46 @@ describe('blender_rt_headless failure mapping', () => {
     expect(out.envelope.error.message).toContain('脚本崩了')
   })
 })
+
+// 阶段 1 · 渲染输入收紧（工具端）：非法 engine / 相对 outdir 必须在打到后端之前拦下，
+// 并以结构化 code 回给模型，而不是放行到引擎里静默降级。
+describe('blender_rt_headless render-input tightening', () => {
+  it('rejects an illegal engine with invalid_params before spawning', async () => {
+    h.backendResponse = { ok: false, error: '脚本崩了', hint: '看日志' }
+
+    const out: any = await executeHeadless(
+      { script: 'print(1)', engine: 'prores' },
+      {} as any,
+      9877,
+    )
+
+    expect(out.envelope.error.code).toBe('invalid_params')
+    expect(out.text).toContain('code: invalid_params')
+    expect(out.envelope.error.message).toContain('engine')
+  })
+
+  it('rejects a relative outdir with render_output_invalid', async () => {
+    h.backendResponse = { ok: false, error: '脚本崩了', hint: '看日志' }
+
+    const out: any = await executeHeadless(
+      { script: 'print(1)', outdir: 'results/today' },
+      {} as any,
+      9877,
+    )
+
+    expect(out.envelope.error.code).toBe('render_output_invalid')
+    expect(out.text).toContain('code: render_output_invalid')
+  })
+
+  it('lets a valid engine and absolute outdir through to the backend', async () => {
+    h.backendResponse = { ok: false, error: '脚本崩了', hint: '看日志' }
+
+    const out: any = await executeHeadless(
+      { script: 'print(1)', engine: 'cycles', outdir: '/mnt/c/out' },
+      {} as any,
+      9877,
+    )
+
+    expect(out.envelope.error.code).toBe('backend_error')
+  })
+})

@@ -42,6 +42,33 @@ describe('buildEnginePrelude', () => {
     expect(out.gpuOff).toBe(true)
     expect(out.gpuPre).toBe('')
   })
+
+  // 阶段 1 · 渲染输入收紧：engine 白名单。旧实现任何未知 engine 都静默落回 eevee
+  // （真实症状 = 「画质莫名不对」），这里钉死「非法 engine 必须报错，不许静默降级」。
+  it.each(['eevee', 'EEVEE', 'cycles', 'cycle', 'keep', 'off', 'none'])(
+    'accepts the documented engine alias %s',
+    (engine) => {
+      expect(() => buildEnginePrelude({ engine } as any)).not.toThrow()
+    },
+  )
+
+  it('rejects an unknown engine instead of silently rendering eevee', () => {
+    expect(() => buildEnginePrelude({ engine: 'prores' } as any)).toThrow(/非法 engine/)
+    expect(() => buildEnginePrelude({ engine: 'cycles ' } as any)).not.toThrow() // trim 后合法
+    expect(() => buildEnginePrelude({ engine: '' } as any)).not.toThrow() // 空=默认 eevee
+  })
+
+  it('maps the legacy alias cycle onto the cycles prelude', () => {
+    const out = buildEnginePrelude({ engine: 'cycle' } as any)
+    expect(out.engineMode).toBe('cycle')
+    expect(out.gpuPre).toContain('DSH engine prelude (cycles)')
+  })
+
+  it('uses the version-bounded EEVEE identifier (4.2<=v<5.0 NEXT, else legacy)', () => {
+    const out = buildEnginePrelude({} as any)
+    expect(out.gpuPre).toContain('BLENDER_EEVEE_NEXT')
+    expect(out.gpuPre).toContain('(4, 2, 0) <= bpy.app.version < (5, 0, 0)')
+  })
 })
 
 describe('buildHeadlessPreload', () => {
