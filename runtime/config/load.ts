@@ -51,6 +51,19 @@ function readJson(readFile: (p: string) => string, p: string): unknown {
   }
 }
 
+/**
+ * Resolve `~` from the caller-supplied env instead of process-wide
+ * `os.homedir()`. Keeps legacy-path discovery consistent with the injected
+ * home so isolated tests never read the real machine's legacy files.
+ */
+function ambientHome(env: NodeJS.ProcessEnv): string {
+  const win = (readString(env.USERPROFILE) || '').trim()
+  if (win) return win
+  const nix = (readString(env.HOME) || '').trim()
+  if (nix) return nix
+  return os.homedir()
+}
+
 export function configLayerFiles(options: {
   env: NodeJS.ProcessEnv
   home: string
@@ -63,7 +76,7 @@ export function configLayerFiles(options: {
 } {
   return {
     package: path.join(options.pkgRoot, 'dsh-blender.config.json'),
-    legacyHome: path.join(os.homedir(), '.dsh', 'dsh-blender.config.json'),
+    legacyHome: path.join(ambientHome(options.env), '.dsh', 'dsh-blender.config.json'),
     home: path.join(options.home, 'dsh-blender.config.json'),
     explicit: (readString(options.env.DSH_BLENDER_CONFIG) || '').trim() || null,
   }

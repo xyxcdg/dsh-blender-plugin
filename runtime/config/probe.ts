@@ -158,7 +158,18 @@ export function homeLayout(home: string, warnings: ConfigWarning[]): HomeLayoutR
 
 /** Legacy dsh-blender-rt directories (read-only migration sources, never new data). */
 export function legacyWorkDirs(options: { env?: NodeJS.ProcessEnv } = {}): string[] {
-  void options
+  const env = options.env ?? process.env
+  // Explicit override for callers that own the isolation: skip real machine
+  // state (LocalAppData / tmp / ~) and use only the given path list. This keeps
+  // test/isolated envs from importing the real machine's legacy ledger.
+  // Format: path-delimited list (same separator as PATH).
+  const override = (readString(env.DSH_BLENDER_LEGACY_DIRS) || '').trim()
+  if (override) {
+    return override
+      .split(path.delimiter)
+      .map((s: string) => s.trim())
+      .filter(Boolean)
+  }
   const out: string[] = []
   if (IS_MAC) {
     out.push(path.join(os.homedir(), '.dsh-blender-rt'))

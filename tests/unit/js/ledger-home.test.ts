@@ -15,6 +15,7 @@ function tmpHome(): string {
 
 afterEach(() => {
   delete process.env.DSH_BLENDER_HOME
+  delete process.env.DSH_BLENDER_LEGACY_DIRS
   resetHomeCache()
   while (tmpDirs.length) {
     const dir = tmpDirs.pop()
@@ -26,6 +27,9 @@ describe('jobs ledger home root', () => {
   it('stores index.jsonl under the resolved home', () => {
     const home = tmpHome()
     process.env.DSH_BLENDER_HOME = home
+    // Own the isolation: point legacy discovery at an empty dir so no real
+    // machine ledger can be migrated in (the new-home write path is a no-op by design).
+    process.env.DSH_BLENDER_LEGACY_DIRS = tmpHome()
     resetHomeCache()
     const store = createLedgerStore()
     expect(store.LEDGER).toBe(path.join(home, 'jobs', 'index.jsonl'))
@@ -39,9 +43,10 @@ describe('jobs ledger home root', () => {
   it('copies a legacy workDir ledger only when the home ledger is missing', () => {
     const home = tmpHome()
     process.env.DSH_BLENDER_HOME = home
+    // Own the isolation: legacy discovery is confined to a temp dir we control.
+    const legacy = tmpHome()
+    process.env.DSH_BLENDER_LEGACY_DIRS = legacy
     resetHomeCache()
-    // legacyWorkDirs() includes os.tmpdir()/dsh-blender-rt on this platform.
-    const legacy = path.join(os.tmpdir(), 'dsh-blender-rt')
     const legacyLedger = path.join(legacy, 'jobs', 'index.jsonl')
     const hadLegacy = fs.existsSync(legacyLedger)
     const backup = hadLegacy ? fs.readFileSync(legacyLedger, 'utf8') : null
