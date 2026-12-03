@@ -13,7 +13,7 @@
 """
 
 #: 模块版本（改代码必须 bump；config/py-versions.json 由 scripts/gen-py-versions.mjs 维护）
-__version__ = "1.1.0"
+__version__ = "1.1.2"
 
 import json
 import os
@@ -24,6 +24,48 @@ KIT_VERSION = 1
 
 # 领域包布局（Phase E）：blender/python/dsh_blender_runtime/<domain>/ 是真实实现（包根 blender/python 在 sys.path 上）。
 RUNTIME_DOMAINS = ("core", "geometry", "assembly", "render", "export", "animation")
+
+_ALIAS = {"print": "printcheck", "uv": "uv_tools", "fix": "mesh_fix", "pipe": "pipeline"}
+_MODULES_CACHE = None
+
+
+def _modules_map():
+    """modules.json 的 name→domain 映射（3.1 起模块地址 = <domain>.<name>）。"""
+    global _MODULES_CACHE
+    if _MODULES_CACHE is not None:
+        return _MODULES_CACHE
+    out = {}
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(os.path.dirname(here), "modules.json")
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for k, v in (data.get("modules") or {}).items():
+            out[str(k)] = str(v)
+    except Exception:
+        out = {}
+    _MODULES_CACHE = out
+    return out
+
+
+def resolve_address(name):
+    """把模块短名解析成完整地址 <domain>.<module>（已含点则原样返回）。
+
+    兼容历史别名：print→printcheck / uv→uv_tools / fix→mesh_fix。
+    解析不出来返回 None（调用方按“未注入”处理）。
+    """
+    if not name:
+        return None
+    n = str(name).strip()
+    if not n:
+        return None
+    if "." in n:
+        return n
+    n = _ALIAS.get(n, n)
+    dom = _modules_map().get(n)
+    if not dom:
+        return None
+    return "%s.%s" % (dom, n)
 
 
 def _kernel():
@@ -131,8 +173,25 @@ def mm(v):
 
 # ────────────────────────────── 跨模块 API ──────────────────────────────
 def api(name):
-    """取另一个模块的 API（`K.dsh_<name>_api`）；没注入返回 None。"""
-    return getattr(_kernel(), "dsh_%s_api" % name, None)
+    """取另一个模块的 API。
+
+    3.1 起唯一宿主入口是 K.api('<domain>.<module>')；旧属性 K.dsh_<name>_api 已移除。
+    这里先兼容旧属性，再按 modules.json 把短名解析成地址走 K.api；都取不到返回 None。
+    """
+    K = _kernel()
+    got = getattr(K, "dsh_%s_api" % name, None)
+    if got is not None:
+        return got
+    addr = resolve_address(name)
+    if not addr:
+        return None
+    real_api = getattr(K, "api", None)
+    if not callable(real_api):
+        return None
+    try:
+        return real_api(addr)
+    except Exception:
+        return None
 
 
 class Api(dict):
@@ -434,7 +493,7 @@ class BatchUpdates:
 # 注册：KERNEL_BOOTSTRAP 会执行本文件 ⇒ K.dsh_kit 在任何注入路径里都存在
 _K = _kernel()
 _K.dsh_kit = types.SimpleNamespace(
-    version=KIT_VERSION, j=j, err=err, receipt=receipt, units=units, mm=mm, api=api,
+    version=KIT_VERSION, j=j, err=err, receipt=receipt, units=units, mm=mm, api=api, resolve_address=resolve_address, modules_map=_modules_map,
     Api=Api, register=register, flatten=flatten, dispatch_table=dispatch_table,
     objects=objects, world_tris=world_tris, bvh=bvh, iou=iou,
     find_runtime_file=find_runtime_file, RUNTIME_DOMAINS=RUNTIME_DOMAINS,

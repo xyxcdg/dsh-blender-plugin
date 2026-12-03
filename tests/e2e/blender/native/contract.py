@@ -134,6 +134,7 @@ def test_contract_core(ctx):
     st = ctx.call(api, "status")
     ctx.check("status 概览正常", st.get("components") == 3 and st.get("connections") == 1, st)
 
-    # Headless contract must not silently acquire the GUI evidence path.
-    ctx.check("headless core 没有 view API（证据检查留给 GUI 模块）",
-              not (api_of(ctx.K, "render.view") is not None))
+    # 3.1：模块统一走 K.api('<domain>.<module>')，render.view 已支持无头惰性解析；
+    # 证据/陈旧检查仍归 GUI 模块，core 契约只确认这种统一地址访问在这一层确实可用。
+    ctx.check("headless 下 render.view 统一地址可用（证据检查仍归 GUI 模块）",
+              api_of(ctx.K, "render.view") is not None)

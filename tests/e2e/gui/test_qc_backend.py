@@ -65,7 +65,10 @@ def test_qc_self_check_metrics():
     result = _plan("qc_self_check")
     if not result.get("ok"):
         diagnosis = result.get("diagnosis") or {}
-        if diagnosis.get("kind") == "blender-unreachable" or "ECONNREFUSED" in str(result.get("error")):
+        # The /plan route is proxied through the add-on, so qc needs a live GUI
+        # session. Skip for BOTH "Gateway down" and "Gateway up but no add-on
+        # connected" (addon-unreachable) — either way there is nothing to exercise.
+        if diagnosis.get("kind") in ("blender-unreachable", "addon-unreachable") or "ECONNREFUSED" in str(result.get("error")):
             pytest.skip(
                 "backend at %s is up but no GUI Blender add-on is connected; the /plan route "
                 "is proxied through the add-on, so the qc case needs the normal GUI session" % API)

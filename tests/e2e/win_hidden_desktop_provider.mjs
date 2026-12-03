@@ -49,6 +49,9 @@ if (!existsSync(libPath)) {
 }
 
 const { WinHiddenDesktopProvider } = await import(pathToFileURL(libPath).href)
+const { createProcessSupervisor } = await import(
+  pathToFileURL(join(root, 'lib', 'runtime', 'capabilities', 'process-supervisor.js')).href
+)
 
 const probeLines = [
   'import bpy, ctypes, json, os',
@@ -114,7 +117,24 @@ const probeDir = mkdtempSync(join(tmpdir(), 'dsh-provider-54-'))
 const probePath = join(probeDir, 'probe.py')
 writeFileSync(probePath, probeLines)
 
-const provider = new WinHiddenDesktopProvider({ blenderExe: blender })
+// Mirror production wiring (lib/runtime/display/provider.js selectDisplayProvider):
+// the provider reads config.gatewayPort / config.features.*, resolves the helper
+// from an explicit path (or env), and spawns through the App ProcessSupervisor.
+const vendorHelper = join(root, 'vendor', 'win-hidden-desktop', 'dsh-blender-hidden-desktop.exe')
+const config = {
+  gatewayPort: 39877,
+  blenderExe: blender,
+  source: { blenderExe: 'config' },
+  features: { virtualGui: true, source: 'config' },
+}
+const supervisor = createProcessSupervisor({ homeDir: probeDir })
+const provider = new WinHiddenDesktopProvider({
+  blenderExe: blender,
+  config,
+  env: {},
+  helperPath: existsSync(vendorHelper) ? vendorHelper : undefined,
+  supervisor,
+})
 const started = []
 
 const parseProbe = (instance) => {

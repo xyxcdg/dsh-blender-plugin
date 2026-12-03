@@ -26,7 +26,11 @@ const { JobQueue } = await import('../../lib/runtime/services/jobs/queue.js')
 const { SpawnJobExecutor } = await import('../../lib/runtime/services/jobs/executors/index.js')
 const { JobStore } = await import('../../lib/runtime/services/jobs/store.js')
 const { createRuntimeEnv } = await import('../../lib/runtime/app-context.js')
-const CFG = createRuntimeEnv().config
+const { engineDefault } = await import('../../lib/runtime/settings-values.js')
+const { createProcessSupervisor } =
+  await import('../../lib/runtime/capabilities/process-supervisor.js')
+const ENV = createRuntimeEnv()
+const CFG = ENV.config
 const exe = process.env.DSH_BLENDER_EXE || CFG.blenderExe
 if (!exe || !existsSync(exe)) {
   console.log('SKIP queue Blender E2E: no DSH_BLENDER_EXE / discovered blender executable')
@@ -39,8 +43,18 @@ const store = new JobStore({
   queueFile: path.join(workDir, 'queue', 'queue.json'),
 })
 await store.load()
+// Production wires the job executor through the App ProcessSupervisor (see
+// lib/runtime/gateway/build.js). Without a supervisor SupervisedJobExecutor.start()
+// throws "job executor requires the App ProcessSupervisor"; mirror that wiring so
+// this E2E exercises the same path the Gateway uses.
+const supervisor = createProcessSupervisor({ homeDir: workDir })
 const queue = new JobQueue({
-  executor: new SpawnJobExecutor({ blenderExe: exe }),
+  executor: new SpawnJobExecutor({
+    blenderExe: exe,
+    mapPath: ENV.paths.toBlenderPath,
+    engineDefault: engineDefault(CFG),
+    supervisor,
+  }),
   store,
 })
 const checks = []
@@ -104,10 +118,15 @@ const headless = queue.submit(caller, {
 })
 await queue.wait(caller, headless.id, 120000)
 const headlessState = queue.status(headless.id)
+// The plugin supports Blender 4.2 / 4.5 / 5.x; do not pin the exact major.minor
+// or the E2E stops proving "the HEADLESS json result came back" on any supported
+// version other than the one the machine happens to run. Assert the shape instead.
 check(
   'headless returns the HEADLESS json result',
   headlessState.state === 'completed' &&
-    String(headlessState.result?.parsed?.version || '').startsWith('4.2.'),
+    typeof headlessState.result?.parsed?.version === 'string' &&
+    /^\d+\.\d+/.test(headlessState.result.parsed.version) &&
+    typeof headlessState.result?.parsed?.objects === 'number',
   JSON.stringify(headlessState.result?.parsed || null),
 )
 
@@ -118,7 +137,7 @@ const cancel = queue.submit(caller, {
 })
 await new Promise((resolve) => setTimeout(resolve, 2000))
 const beforeCancel = queue.status(cancel.id)
-const canceled = queue.cancel(caller, cancel.id)
+const canceled = await queue.cancel(caller, cancel.id)
 await new Promise((resolve) => setTimeout(resolve, 1500))
 const afterCancel = queue.status(cancel.id)
 let orphan = false

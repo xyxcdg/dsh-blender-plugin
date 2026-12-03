@@ -122,13 +122,41 @@ def _gate_apply_judgement(g, rec, sub_receipt):
     return True
 
 
+def _resolve_gate_api(attr):
+    """把 OP_MAP 的旧属性名（dsh_<x>_api）解析成模块 API。
+
+    3.1 起旧属性不再注入，唯一入口是 K.api("<domain>.<module>")；用 kit.api 的短名
+    解析（含 print→printcheck / uv→uv_tools / fix→mesh_fix 别名）兜住。
+    解析不到返回 None（调用方按“模块缺失”处理）。
+    """
+    K = _kernel()
+    if K is None:
+        return None
+    got = getattr(K, attr, None)
+    if got is not None:
+        return got
+    short = str(attr)
+    if short.startswith("dsh_"):
+        short = short[4:]
+    if short.endswith("_api"):
+        short = short[:-4]
+    kit = getattr(K, "dsh_kit", None)
+    api_fn = getattr(kit, "api", None) if kit is not None else None
+    if not callable(api_fn):
+        return None
+    try:
+        return api_fn(short)
+    except Exception:
+        return None
+
+
 def _gate_row(g, detail):
     """单门：跳过/模块缺失/异常/执行/判据。返回 (row, stop_kind)。
 
     stop_kind：never（不因 stop_on_fail 中断）/ always（执行异常即中断）/ if_fail（fail/error 才中断）。
     """
     attr, sub = OP_MAP[g["op"]]
-    api = getattr(_kernel(), attr, None)   # 模块间调用：API 都挂在 dsh_rt_kernel 上
+    api = _resolve_gate_api(attr)   # 3.1：旧属性不再注入，按短名解析到 K.api("<domain>.<module>")
     miss_row = _gate_missing_row(g, api)
     if miss_row is not None:
         return miss_row, "never"

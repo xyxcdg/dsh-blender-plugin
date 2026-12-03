@@ -182,6 +182,12 @@ def capture(spec_json):
             s["width"], s["height"] = w, h
             rgba, meta = _capture_viewport(s, vm, pm, w, h)
         except Exception as e:
+            # 参数类 / 能力类拒绝（如 PANO 全景相机、非法 max_size）不能降级成 render.opengl：
+            # 降级只会产出一张「看着成功」的普通视图，把真正的拒绝原因吞掉。原样把可操作的
+            # 错误抛回上层（HTTP 502 + PANO/blender_run 提示），只有真·视口/GPU 异常才降级。
+            detail = str(e)
+            if detail.startswith("unsupported:") or detail.startswith("invalid_params:"):
+                return _j({"ok": False, "mode": mode, "error": detail})
             err = "%s: %s" % (type(e).__name__, e)
             if vm is not None:
                 s["from"], s["look_at"] = _pose_from_view_matrix(vm)

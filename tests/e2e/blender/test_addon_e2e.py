@@ -49,7 +49,7 @@ def test_blender_process_exits_zero_and_reports_env(blender_run):
     assert blender_run["returncode"] == 0, _dump(blender_run)
     assert "T10_E2E_RESULT " in (blender_run["stdout"] or ""), _dump(blender_run)
     report = blender_run["report"]
-    assert report is not None and report["blender"].startswith("4.2."), _dump(blender_run)
+    assert report is not None and report["blender"].startswith(("4.2.", "4.5.", "5.")), _dump(blender_run)
     failed = sorted(name for name, value in report["checks"].items() if not value["ok"])
     assert failed == [], _dump(blender_run)
     assert set(report["checks"]) == {
@@ -69,7 +69,7 @@ def test_extension_installs_and_enables_the_package(blender_run):
 
     enabled = harness.check(blender_run, "enable_addon")["detail"]
     assert enabled["module"] == "bl_ext.user_default.dsh_blender_bridge"
-    assert enabled["addon_version"] == [2, 0, 0]
+    assert enabled["addon_version"] == [2, 1, 1]
     assert enabled["protocol"] == 13
     assert enabled["commands"] == 25
     # The inbound listener port property is gone: the add-on dials the Gateway.
@@ -84,12 +84,12 @@ def test_get_addon_info_contract(blender_run):
     assert response["status"] == "success"
     info = response["result"]
     assert info["name"] == "DSH Blender Bridge"
-    assert info["addon_version"] == [2, 0, 0]
+    assert info["addon_version"] == [2, 1, 1]
     assert info["protocol_version"] == 13
     # 25 registered commands: the handshake capabilities derive from
     # command_registry.COMMAND_NAMES (D6) rather than a hardcoded 16-name list.
     assert len(info["capabilities"]) == 25
-    assert info["blender_version"].startswith("4.2.")
+    assert info["blender_version"].startswith(("4.2.", "4.5.", "5."))
 
 
 def test_execute_code_runs_a_real_bpy_command(blender_run):

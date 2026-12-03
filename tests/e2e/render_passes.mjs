@@ -33,7 +33,11 @@ const { SpawnJobExecutor } = await import('../../lib/runtime/services/jobs/execu
 const { JobStore } = await import('../../lib/runtime/services/jobs/store.js')
 const { createRenderCache } = await import('../../lib/runtime/services/jobs/render-cache.js')
 const { createRuntimeEnv } = await import('../../lib/runtime/app-context.js')
-const CFG = createRuntimeEnv().config
+const { engineDefault } = await import('../../lib/runtime/settings-values.js')
+const { createProcessSupervisor } =
+  await import('../../lib/runtime/capabilities/process-supervisor.js')
+const ENV = createRuntimeEnv()
+const CFG = ENV.config
 
 const exe = process.env.DSH_BLENDER_EXE || CFG.blenderExe
 if (!exe || !existsSync(exe)) {
@@ -64,9 +68,20 @@ const store = new JobStore({
   queueFile: path.join(workDir, 'queue', 'queue.json'),
 })
 await store.load()
+// Production wires the job executor through the App ProcessSupervisor (see
+// lib/runtime/gateway/build.js). The supervisor owns the spawned Blender children;
+// without it SupervisedJobExecutor.start() throws "job executor requires the App
+// ProcessSupervisor". Mirror that wiring here: same supervisor, mapPath,
+// engineDefault and (when needed) pyPreloadExpr the Gateway passes.
+const supervisor = createProcessSupervisor({ homeDir: workDir })
 const queue = new JobQueue({
   executor: (() => {
-    const executor = new SpawnJobExecutor({ blenderExe: exe })
+    const executor = new SpawnJobExecutor({
+      blenderExe: exe,
+      mapPath: ENV.paths.toBlenderPath,
+      engineDefault: engineDefault(CFG),
+      supervisor,
+    })
     const startOriginal = executor.start.bind(executor)
     executor.start = (job) => {
       spawnStarts += 1
@@ -74,7 +89,7 @@ const queue = new JobQueue({
     }
     return executor
   })(),
-  store: new JsonJobStore(path.join(workDir, 'queue', 'state.json')),
+  store,
   renderCache: cache,
 })
 

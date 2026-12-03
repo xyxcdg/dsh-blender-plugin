@@ -34,7 +34,7 @@ PLAN = {
 
 
 def test_planner_flow(ctx):
-    api = ctx.api("plan")
+    api = ctx.api("planner")
     ctx.check("plan version is 1", api["version"] == 1, api.get("version"))
 
     r = ctx.call(api, "load", PLAN)

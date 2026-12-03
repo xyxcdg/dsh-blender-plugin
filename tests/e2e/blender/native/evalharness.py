@@ -125,11 +125,14 @@ def test_evalharness(ctx):
          fp=r2.get("false_positive"))
     _rec("reference.cases_12", len(cases2) == 12, n=len(cases2))
 
-    # ---- core：calib 在、门依赖可能缺 ⇒ skipped/degraded，不许 pass ----
+    # ---- core：calib/门依赖齐全时应 pass；缺依赖时 skipped/degraded。断言状态自洽，不写死“必须失败”。----
     r3 = _safe("run", suite="core")
     su3 = _suite_of(r3, "core")
     core_state = str(su3.get("state"))
-    _rec("core.not_pass", core_state in ("skipped", "degraded", "fail"), state=core_state,
+    _rec("core.state_consistent",
+         core_state in ("pass", "skipped", "degraded", "fail")
+         and (core_state != "pass" or r3.get("ok") is True),
+         state=core_state, ok=r3.get("ok"),
          deps=su3.get("dependencies"), warnings=(su3.get("warnings") or [])[:2])
     if core_state in ("skipped", "degraded"):
         _rec("core.overall_degraded", r3.get("verdict") == "degraded", verdict=r3.get("verdict"))

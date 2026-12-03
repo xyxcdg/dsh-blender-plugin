@@ -83,4 +83,29 @@ def _fallback_note(s, readback=None):
 
 
 def _merge_warning(fallback, diagnostic):
-    return "；".join([p for p in (fallback, diagnostic) if p]) or None
+    """合并「降级说明」(fallback, str) 与「结构化诊断告警」(diagnostic, dict)。
+
+    契约（有测试钉住，别改成单一类型）：
+    - 两者皆无 → None；
+    - 只有降级说明 → 原样返回该 str（render.opengl / overlays 文本要能被子串匹配）；
+    - 只有结构化诊断 → 原样返回该 dict（view 捕获告警要求 ``warning["code"] == "frame_looks_empty"``）；
+    - 两者同时存在 → 以 dict 为骨架，把降级说明并入 ``note`` 键，避免 ``str.join`` 对 dict 抛
+      ``TypeError: sequence item 0: expected str instance, dict found``。
+    """
+    if isinstance(fallback, dict) or isinstance(diagnostic, dict):
+        merged = {}
+        notes = []
+        for part in (fallback, diagnostic):
+            if not part:
+                continue
+            if isinstance(part, dict):
+                merged.update(part)
+            else:
+                notes.append(str(part))
+        if notes:
+            text = "；".join(notes)
+            existing = merged.get("note")
+            merged["note"] = ("%s；%s" % (existing, text)) if existing else text
+        return merged or None
+    parts = [str(p) for p in (fallback, diagnostic) if p]
+    return "；".join(parts) or None

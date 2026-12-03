@@ -103,6 +103,8 @@ class Context:
 
     def api(self, name):
         """API for an address ("render.qc") or a short module name ("qc") — 3.1: K.api(addr)."""
+        # 历史短别名不在 modules.json 里（它们是同域内别名），这里先归一再查地址表。
+        name = {"fix": "mesh_fix", "uv": "uv_tools", "print": "printcheck"}.get(name, name)
         addr = name if "." in name else _ADDRESSES.get(name)
         if addr is None:
             raise AssertionError("unknown module %r; register it in blender/python/dsh_blender_runtime/modules.json" % (name,))

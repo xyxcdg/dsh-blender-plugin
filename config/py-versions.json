@@ -46,8 +46,8 @@
       "sha256": "ad3bcc70b29b12e1d08c2a07887aa48a25fa49559d7426adea19a6f3d035689c"
     },
     "gate": {
-      "version": "3.0.0",
-      "sha256": "d66f32ca6e8da34d081a941462147f352812b8b3b2fdd97a5e9e7299f1896bc6"
+      "version": "3.0.1",
+      "sha256": "ba3e0b1dbdf74e611ec7791c3c90ed881aec6d8c2417ced05f56aa4405d3e247"
     },
     "generator": {
       "version": "2.0.0",
@@ -66,8 +66,8 @@
       "sha256": "fcfadab7e8872a280d641c1529807abec35996bf52fd559ae41d6dad1346b8da"
     },
     "kit": {
-      "version": "1.1.0",
-      "sha256": "f1fd9fe152777d9017106040b8701c17413e21421a4e52437bd78d45f351ef69"
+      "version": "1.1.2",
+      "sha256": "eb40ad757fb6139e347248f7252a32bf5b26ec0aef3d67e1e683ace7f0fe6acf"
     },
     "material": {
       "version": "2.0.0",
@@ -162,8 +162,8 @@
       "sha256": "ea08932b151fc324d92c0df3283f1ef2b15b680bc25c4f5cb89241abe005cf97"
     },
     "view": {
-      "version": "2.2.0",
-      "sha256": "66c91265f69d32f10de39e0baea420e0c4a5c607723288d7084a653f62dafeff"
+      "version": "2.2.1",
+      "sha256": "dc2c1f216ce722860820c9dc22846172b7a0b66cf2122a144d28ac1ccc0872cd"
     },
     "visualreport": {
       "version": "3.0.0",

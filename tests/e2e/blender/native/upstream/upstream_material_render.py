@@ -56,10 +56,10 @@ def t_material():
 
 def t_render_guard():
     """渲染状态跟踪：install → idle → mark → 磁盘标记为 rendering → clear → 标记消失。
-    注意：guard 的 API 挂在 K.dsh_render_guard（名字里没有 _api 后缀，见 render_guard.py 尾部）。"""
-    rg = getattr(U.K, "dsh_render_guard", None)
+    3.1：模块 API 走统一地址 K.api('render.render_guard')，不再有 K.dsh_render_guard 属性。"""
+    rg = U.api("render_guard")
     if rg is None:
-        raise RuntimeError("模块没注入：K.dsh_render_guard（preload 里漏了 render_guard？）")
+        raise RuntimeError("模块没注入：render.render_guard（preload 里漏了 render_guard？）")
     r = rg("install", {})
     chk("render_guard 安装 4 个 handler", r.get("ok") and r.get("installed")
         and all(int(v) >= 1 for v in (r.get("handlers") or {}).values()), r.get("handlers"))

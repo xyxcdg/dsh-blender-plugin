@@ -74,7 +74,10 @@ def test_native_gui_report_is_explicit(native_gui_run):
     assert report["module"] == module["id"], _dump(native_gui_run)
     assert report["module_path"].replace("\\", "/").endswith(module["path"]), _dump(native_gui_run)
     assert report["preloads"] == list(module.get("preloads") or ()), _dump(native_gui_run)
-    assert report["blender_version"].startswith("4.2."), _dump(native_gui_run)
+    # The plugin supports Blender 4.2 / 4.5 / 5.x; this asserts a real supported
+    # Blender ran the native module, without pinning one exact LTS patch level.
+    _bv = str(report["blender_version"])
+    assert any(_bv.startswith(p) for p in ("4.2.", "4.5.", "5.")), _dump(native_gui_run)
     out_dir = Path(report["out_dir"]).resolve()
     assert out_dir.is_dir(), _dump(native_gui_run)
     assert out_dir == Path(native_gui_run["work_dir"]).resolve() / "out", _dump(native_gui_run)
