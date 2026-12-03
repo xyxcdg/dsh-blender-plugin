@@ -124,7 +124,11 @@ writeFileSync(
   ].join('\r\n'),
 )
 
-const build = run('cmd.exe', ['/d', '/s', '/c', 'build.bat'], {
+// Absolute path + `call` so the batch resolves even when the host sets
+// NoDefaultCurrentDirectoryInExePath=1 (cmd then refuses to search the CWD).
+// Node quotes `bat` automatically when the path contains spaces; because the
+// command starts with `call`, `/s` will not strip those quotes.
+const build = run('cmd.exe', ['/d', '/s', '/c', 'call', bat], {
   cwd: outDir,
   timeout: 300000,
   maxBuffer: 16 * 1024 * 1024,
